@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EventSphere — Discover. Connect. Celebrate.</title>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+<style>
+*{font-family:'Plus Jakarta Sans',sans-serif}
+.serif{font-family:'Playfair Display',serif}
+body{background:#070b1f;color:#fff;transition:.3s}
+body.light{background:#f1f5f9;color:#0f172a}
+body.light .glass{background:rgba(255,255,255,.85);border-color:#e2e8f0;color:#0f172a}
+body.light .navbg{background:rgba(255,255,255,.9);color:#0f172a}
+body.light input,body.light select,body.light textarea{background:#fff!important;color:#0f172a!important;border-color:#cbd5e1!important}
+body.light .muted{color:#475569!important}
+.glass{background:rgba(255,255,255,.07);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.12)}
+.grad{background:linear-gradient(135deg,#6366f1,#a855f7,#ec4899)}
+.grad-text{background:linear-gradient(90deg,#818cf8,#e879f9,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.grad2{background:linear-gradient(135deg,#0ea5e9,#6366f1,#a855f7)}
+.card:hover{transform:translateY(-6px);box-shadow:0 20px 40px rgba(99,102,241,.35)}
+.card{transition:.35s}
+.btn{transition:.25s}.btn:hover{transform:translateY(-2px);filter:brightness(1.15)}
+input,select,textarea{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:12px 14px;width:100%;outline:none;color:#fff}
+input:focus,select:focus,textarea:focus{border-color:#a855f7;box-shadow:0 0 0 3px rgba(168,85,247,.25)}
+select option{color:#111}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#6366f1;border-radius:99px}
+.view{display:none}.view.active{display:block;animation:fade .45s ease}
+@keyframes fade{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.float{animation:float 5s ease-in-out infinite}
+@keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.marquee{animation:marquee 22s linear infinite}
+.badge{font-size:11px;padding:4px 10px;border-radius:99px;font-weight:700}
+.toast{animation:fade .3s}
+.cal-day{min-height:86px;border:1px solid rgba(255,255,255,.08);padding:6px;font-size:12px}
+.ticket{background:linear-gradient(135deg,#fff,#e0e7ff);color:#111}
+@media print{body *{visibility:hidden}#printArea,#printArea *{visibility:visible}#printArea{position:absolute;inset:0}}
+</style>
+</head>
+<body>
+<!-- TOP BAR -->
+<div class="grad text-white text-xs md:text-sm py-2 px-4 flex justify-between items-center">
+<span>✦ Live Demo Platform &nbsp;|&nbsp; Use demo accounts below or create your own</span>
+<span class="hidden md:flex gap-4"><span><i class="fa fa-phone"></i> +91 98765 43210</span><span>hello@eventsphere.in</span></span>
+</div>
+<!-- NAV -->
+<header class="navbg sticky top-0 z-50 bg-[#070b1f]/85 backdrop-blur-xl border-b border-white/10">
+<div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3 cursor-pointer" onclick="showView('home')">
+<div class="w-11 h-11 rounded-2xl grad flex items-center justify-center text-xl shadow-lg shadow-purple-500/40"><i class="fa fa-globe"></i></div>
+<div><div class="font-black text-xl leading-none">Event<span class="grad-text">Sphere</span></div><div class="text-[10px] tracking-[3px] text-purple-300">DISCOVER • CONNECT</div></div>
+</div>
+<nav class="hidden lg:flex gap-6 text-sm font-semibold">
+<a class="hover:text-pink-400 cursor-pointer" onclick="showView('home')">HOME</a>
+<a class="hover:text-pink-400 cursor-pointer" onclick="showView('explore')">EXPLORE EVENTS</a>
+<a class="hover:text-pink-400 cursor-pointer" onclick="goCreate()">CREATE EVENT</a>
+<a class="hover:text-pink-400 cursor-pointer" onclick="showView('mybookings')">MY BOOKINGS</a>
+<a class="hover:text-pink-400 cursor-pointer" onclick="showView('wishlist')">WISHLIST <span id="wishCount" class="badge bg-pink-500 text-white">0</span></a>
+<a class="hover:text-pink-400 cursor-pointer" onclick="showView('calendar')">CALENDAR</a>
+<a class="hover:text-pink-400 cursor-pointer" onclick="showView('about')">ABOUT</a>
+<a class="hover:text-pink-400 cursor-pointer" onclick="showView('contact')">CONTACT</a>
+</nav>
+<div class="flex items-center gap-2">
+<button onclick="toggleTheme()" class="w-10 h-10 rounded-full glass"><i class="fa fa-moon"></i></button>
+<button onclick="showView('notifications')" class="relative w-10 h-10 rounded-full glass"><i class="fa fa-bell"></i><span id="notifBadge" class="absolute -top-1 -right-1 bg-pink-500 text-[10px] w-5 h-5 rounded-full flex items-center justify-center font-bold">0</span></button>
+<div id="authArea"></div>
+<button class="lg:hidden w-10 h-10 rounded-full glass" onclick="document.getElementById('mobileMenu').classList.toggle('hidden')"><i class="fa fa-bars"></i></button>
+</div>
+</div>
+<div id="mobileMenu" class="hidden lg:hidden px-4 pb-4 grid gap-2 text-sm font-semibold">
+<a onclick="showView('home')" class="cursor-pointer py-2">HOME</a><a onclick="showView('explore')" class="cursor-pointer py-2">EXPLORE EVENTS</a><a onclick="goCreate()" class="cursor-pointer py-2">CREATE EVENT</a><a onclick="showView('mybookings')" class="cursor-pointer py-2">MY BOOKINGS</a><a onclick="showView('wishlist')" class="cursor-pointer py-2">WISHLIST</a><a onclick="showView('calendar')" class="cursor-pointer py-2">CALENDAR</a><a onclick="showView('about')" class="cursor-pointer py-2">ABOUT</a><a onclick="showView('contact')" class="cursor-pointer py-2">CONTACT</a><a onclick="showView('analytics')" class="cursor-pointer py-2">ANALYTICS</a>
+</div>
+</header>
+<!-- SEARCH BAR GLOBAL -->
+<div class="max-w-7xl mx-auto px-4 mt-4">
+<div class="glass rounded-2xl p-2 flex flex-col md:flex-row gap-2">
+<div class="flex-1 flex items-center gap-2 px-3"><i class="fa fa-search text-purple-400"></i><input id="globalSearch" placeholder="Search events, cities, categories..." class="!border-0 !bg-transparent" onkeyup="if(event.key==='Enter'){showView('explore');applyFilters()}"></div>
+<select id="globalCity" class="md:w-40 !border-0 !bg-transparent"><option value="">All Cities</option><option>Mumbai</option><option>Delhi</option><option>Bangalore</option><option>Hyderabad</option><option>Pune</option><option>Chennai</option><option>Online</option></select>
+<button onclick="showView('explore');applyFilters()" class="btn grad px-6 py-3 rounded-xl font-bold">Search Events</button>
+</div>
+</div>
+<main class="max-w-7xl mx-auto px-4 pb-20">
+<!-- ========== HOME ========== -->
+<section id="view-home" class="view active">
+<div class="relative rounded-[28px] overflow-hidden mt-6 min-h-[540px] flex items-end">
+<img src="https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=1600&q=80" class="absolute inset-0 w-full h-full object-cover">
+<div class="absolute inset-0 bg-gradient-to-r from-[#070b1f] via-[#070b1f]/80 to-transparent"></div>
+<div class="relative p-6 md:p-12 max-w-2xl">
+<span class="badge grad text-white">★ INDIA'S SMART EVENT PLATFORM</span>
+<h1 class="text-5xl md:text-7xl font-black leading-[0.95] mt-4">Discover.<br><span class="grad-text">Connect.</span><br>Celebrate.</h1>
+<p class="muted text-slate-300 mt-4 text-lg">Find concerts, tech summits, workshops & festivals near you. Book in seconds, get QR tickets instantly, and never miss a moment.</p>
+<div class="flex flex-wrap gap-3 mt-6">
+<button onclick="showView('explore')" class="btn grad px-6 py-3 rounded-full font-bold"><i class="fa fa-search"></i> Search Events</button>
+<button onclick="showView('explore')" class="btn glass px-6 py-3 rounded-full font-bold">Explore Events →</button>
+<button onclick="goCreate()" class="btn bg-white text-slate-900 px-6 py-3 rounded-full font-bold">+ Create Event</button>
+</div>
+<div class="flex gap-6 mt-8 text-center">
+<div><div class="text-2xl font-black" id="statEvents">14</div><div class="text-xs text-slate-300">Live Events</div></div>
+<div><div class="text-2xl font-black" id="statUsers">3</div><div class="text-xs text-slate-300">Users</div></div>
+<div><div class="text-2xl font-black" id="statBookings">0</div><div class="text-xs text-slate-300">Bookings</div></div>
+<div><div class="text-2xl font-black">50K+</div><div class="text-xs text-slate-300">Attendees</div></div>
+</div>
+</div>
+<div class="absolute right-6 top-6 hidden md:block glass rounded-2xl p-4 float"><div class="text-xs text-slate-300">Next Big Event</div><div class="font-bold">AI Innovation Summit 2027</div><div class="text-pink-400 text-sm">📍 Bangalore • 12 Mar 2027</div></div>
+</div>
+<!-- categories marquee -->
+<div class="overflow-hidden mt-8"><div class="flex gap-3 marquee w-max" id="catMarquee"></div></div>
+<!-- featured -->
+<div class="flex justify-between items-end mt-12 mb-4"><div><p class="text-pink-400 font-bold text-sm tracking-widest">FEATURED</p><h2 class="text-3xl font-black">Featured Events</h2></div><button onclick="showView('explore')" class="btn glass px-4 py-2 rounded-full text-sm">View All →</button></div>
+<div id="featuredGrid" class="grid md:grid-cols-2 lg:grid-cols-4 gap-5"></div>
+<!-- trending strip -->
+<div class="mt-12 rounded-3xl grad2 p-6 md:p-8 flex flex-col md:flex-row justify-between items-center gap-4">
+<div><h3 class="text-2xl font-black">🔥 Trending This Week</h3><p class="text-white/80">Music & Dance Festival • 2,340 people booked in 7 days</p></div>
+<button onclick="openEvent(6)" class="btn bg-white text-slate-900 px-6 py-3 rounded-full font-bold">Book Now</button>
+</div>
+<!-- upcoming -->
+<div class="flex justify-between items-end mt-12 mb-4"><div><p class="text-cyan-400 font-bold text-sm tracking-widest">UPCOMING</p><h2 class="text-3xl font-black">Upcoming Events</h2></div></div>
+<div id="upcomingGrid" class="grid md:grid-cols-2 lg:grid-cols-4 gap-5"></div>
+<!-- stats + testimonials -->
+<div class="grid lg:grid-cols-3 gap-5 mt-12">
+<div class="glass rounded-3xl p-6 lg:col-span-1">
+<h3 class="font-black text-xl mb-4">📊 Platform Stats</h3>
+<div class="space-y-4 text-sm">
+<div><div class="flex justify-between"><span>Ticket Sales</span><b>82%</b></div><div class="h-2 bg-white/10 rounded-full mt-1"><div class="h-full grad rounded-full" style="width:82%"></div></div></div>
+<div><div class="flex justify-between"><span>Attendance Rate</span><b>91%</b></div><div class="h-2 bg-white/10 rounded-full mt-1"><div class="h-full bg-cyan-400 rounded-full" style="width:91%"></div></div></div>
+<div><div class="flex justify-between"><span>Organizer Satisfaction</span><b>96%</b></div><div class="h-2 bg-white/10 rounded-full mt-1"><div class="h-full bg-pink-500 rounded-full" style="width:96%"></div></div></div>
+</div>
+<button onclick="showView('analytics')" class="btn grad w-full py-3 rounded-xl mt-6 font-bold">View Full Analytics</button>
+</div>
+<div class="lg:col-span-2 grid md:grid-cols-3 gap-4" id="testimonials"></div>
+</div>
+<!-- newsletter -->
+<div class="glass rounded-3xl p-8 mt-10 text-center">
+<h3 class="text-2xl font-black">Never Miss an Event 🎉</h3><p class="muted text-slate-300 mt-2">Subscribe for weekly event picks, early-bird offers & exclusive discounts.</p>
+<form onsubmit="subscribe(event)" class="flex flex-col md:flex-row gap-3 max-w-lg mx-auto mt-5"><input id="newsEmail" type="email" required placeholder="Your email address"><button class="btn grad px-6 py-3 rounded-xl font-bold">Subscribe</button></form>
+<p id="newsMsg" class="text-green-400 text-sm mt-2"></p>
+</div>
+</section>
+<!-- ========== EXPLORE ========== -->
+<section id="view-explore" class="view">
+<h2 class="text-4xl font-black mt-8">Explore <span class="grad-text">Events</span></h2>
+<div class="glass rounded-3xl p-5 mt-5 grid md:grid-cols-4 gap-3">
+<input id="fSearch" placeholder="🔍 Search by name..." oninput="applyFilters()">
+<select id="fCategory" onchange="applyFilters()"><option value="">All Categories</option></select>
+<select id="fCity" onchange="applyFilters()"><option value="">All Cities</option><option>Mumbai</option><option>Delhi</option><option>Bangalore</option><option>Hyderabad</option><option>Pune</option><option>Chennai</option><option>Online</option></select>
+<select id="fSort" onchange="applyFilters()"><option value="popular">Sort: Popularity</option><option value="date">Sort: Upcoming Date</option><option value="priceLow">Price: Low to High</option><option value="priceHigh">Price: High to Low</option><option value="rating">Top Rated</option></select>
+<input id="fDate" type="date" onchange="applyFilters()">
+<select id="fPrice" onchange="applyFilters()"><option value="">All Prices</option><option value="free">Free Only</option><option value="paid">Paid Only</option><option value="under1000">Under ₹1,000</option><option value="under5000">Under ₹5,000</option></select>
+<div class="flex gap-2 md:col-span-2"><button onclick="applyFilters()" class="btn grad flex-1 py-3 rounded-xl font-bold">Apply Filters</button><button onclick="resetFilters()" class="btn glass px-5 rounded-xl">Reset</button></div>
+</div>
+<div class="flex gap-2 mt-4 overflow-x-auto pb-2" id="catPills"></div>
+<p id="resultCount" class="text-sm text-slate-400 mt-3"></p>
+<div id="exploreGrid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-5 mt-4"></div>
+</section>
+<!-- ========== DETAIL ========== -->
+<section id="view-detail" class="view"><div id="detailContent" class="mt-6"></div></section>
+<!-- ========== AUTH ========== -->
+<section id="view-auth" class="view">
+<div class="max-w-md mx-auto mt-10 glass rounded-3xl p-8">
+<div class="text-center"><div class="w-14 h-14 grad rounded-2xl mx-auto flex items-center justify-center text-2xl"><i class="fa fa-globe"></i></div><h2 class="text-2xl font-black mt-3" id="authTitle">Welcome Back</h2><p class="text-slate-400 text-sm">Demo auth powered by localStorage</p></div>
+<div class="flex bg-white/10 rounded-xl p-1 mt-6"><button id="tabLogin" onclick="authTab('login')" class="flex-1 py-2 rounded-lg grad font-bold">Login</button><button id="tabReg" onclick="authTab('register')" class="flex-1 py-2 rounded-lg font-bold">Register</button></div>
+<form onsubmit="handleAuth(event)" class="mt-5 space-y-3">
+<div id="nameField" class="hidden"><input id="authName" placeholder="Full Name"></div>
+<input id="authEmail" type="email" required placeholder="Email address">
+<div class="relative"><input id="authPass" type="password" required placeholder="Password"><button type="button" onclick="togglePass()" class="absolute right-3 top-3 text-slate-300"><i class="fa fa-eye"></i></button></div>
+<div id="roleField" class="hidden"><select id="authRole"><option value="attendee">Attendee</option><option value="organizer">Organizer</option><option value="admin">Administrator</option></select></div>
+<p id="authError" class="text-red-400 text-sm"></p>
+<button class="btn grad w-full py-3 rounded-xl font-bold" id="authBtn">Login</button>
+</form>
+<button onclick="forgotPass()" class="text-sm text-cyan-400 w-full text-center mt-3">Forgot password?</button>
+<div class="glass rounded-xl p-3 mt-4 text-xs space-y-1">
+<b>Demo Accounts (click to autofill):</b><br>
+<button onclick="fillDemo('admin@eventsphere.com','admin123')" class="text-pink-400">Admin → admin@eventsphere.com / admin123</button><br>
+<button onclick="fillDemo('organizer@demo.com','demo123')" class="text-cyan-400">Organizer → organizer@demo.com / demo123</button><br>
+<button onclick="fillDemo('attendee@demo.com','demo123')" class="text-purple-400">Attendee → attendee@demo.com / demo123</button>
+</div>
+</div>
+</section>
+<!-- ========== BOOKING ========== -->
+<section id="view-booking" class="view"><div id="bookingContent" class="mt-6 max-w-5xl mx-auto"></div></section>
+<!-- ========== CREATE / EDIT EVENT ========== -->
+<section id="view-create" class="view">
+<h2 class="text-3xl font-black mt-8" id="createTitle">Create Event</h2>
+<form onsubmit="saveEvent(event)" class="glass rounded-3xl p-6 mt-4 grid md:grid-cols-2 gap-4">
+<input type="hidden" id="evId">
+<input id="evName" required placeholder="Event Name *">
+<select id="evCategory"></select>
+<input id="evDate" type="date" required>
+<input id="evTime" type="time" value="10:00">
+<input id="evEndTime" type="time" value="18:00">
+<input id="evVenue" required placeholder="Venue Name *">
+<input id="evCity" required placeholder="City *">
+<input id="evAddress" placeholder="Full Address" class="md:col-span-2">
+<select id="evMode"><option>Offline</option><option>Online</option><option>Hybrid</option></select>
+<input id="evPrice" type="number" min="0" value="499" placeholder="Ticket Price ₹">
+<input id="evQty" type="number" min="1" value="100" placeholder="Total Tickets">
+<input id="evDeadline" type="date">
+<input id="evContact" placeholder="Contact Email / Phone">
+<input id="evSpeaker" placeholder="Speakers / Guests (comma separated)">
+<input id="evImage" placeholder="Banner Image URL (optional)">
+<label class="glass rounded-xl p-3 text-sm cursor-pointer">📷 Upload Banner <input type="file" accept="image/*" class="hidden" onchange="uploadBanner(this)"></label>
+<textarea id="evDesc" required placeholder="Event Description *" class="md:col-span-2" rows="4"></textarea>
+<div class="md:col-span-2 flex flex-wrap gap-3">
+<button type="submit" class="btn grad px-6 py-3 rounded-xl font-bold">🚀 Publish Event</button>
+<button type="button" onclick="saveDraft()" class="btn glass px-6 py-3 rounded-xl font-bold">Save Draft</button>
+<button type="button" onclick="showView('dashboard')" class="btn glass px-6 py-3 rounded-xl">Cancel</button>
+</div>
+</form>
+</section>
+<!-- ========== MY BOOKINGS / TICKET ========== -->
+<section id="view-mybookings" class="view"><h2 class="text-3xl font-black mt-8">My Bookings & Tickets</h2><div id="bookingsList" class="grid md:grid-cols-2 gap-5 mt-5"></div><div id="printArea"></div></section>
+<!-- ========== WISHLIST ========== -->
+<section id="view-wishlist" class="view"><h2 class="text-3xl font-black mt-8">❤️ My Wishlist</h2><div id="wishlistGrid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-5 mt-5"></div></section>
+<!-- ========== DASHBOARD ========== -->
+<section id="view-dashboard" class="view"><div id="dashboardContent" class="mt-6"></div></section>
+<!-- ========== ANALYTICS ========== -->
+<section id="view-analytics" class="view">
+<h2 class="text-3xl font-black mt-8">Analytics & Reports</h2>
+<div class="grid md:grid-cols-4 gap-4 mt-5" id="analyticsStats"></div>
+<div class="grid lg:grid-cols-2 gap-5 mt-5">
+<div class="glass rounded-3xl p-5"><h3 class="font-bold mb-3">Monthly Registrations</h3><canvas id="chartMonthly" height="180"></canvas></div>
+<div class="glass rounded-3xl p-5"><h3 class="font-bold mb-3">Category Popularity</h3><canvas id="chartCategory" height="180"></canvas></div>
+<div class="glass rounded-3xl p-5"><h3 class="font-bold mb-3">Revenue Trend</h3><canvas id="chartRevenue" height="180"></canvas></div>
+<div class="glass rounded-3xl p-5"><h3 class="font-bold mb-3">Ticket Sales Split</h3><canvas id="chartDoughnut" height="180"></canvas></div>
+</div>
+<div class="glass rounded-3xl p-5 mt-5"><h3 class="font-bold mb-3">Most Popular Events</h3><div id="popularTable"></div></div>
+</section>
+<!-- ========== CALENDAR ========== -->
+<section id="view-calendar" class="view">
+<div class="flex justify-between items-center mt-8"><h2 class="text-3xl font-black">Event Calendar</h2><div class="flex gap-2"><button onclick="changeMonth(-1)" class="btn glass px-4 py-2 rounded-xl">←</button><b id="calTitle" class="py-2"></b><button onclick="changeMonth(1)" class="btn glass px-4 py-2 rounded-xl">→</button></div></div>
+<div class="glass rounded-3xl p-4 mt-4"><div class="grid grid-cols-7 text-center text-xs font-bold text-slate-400 mb-2"><span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span><span>SUN</span></div><div id="calGrid" class="grid grid-cols-7"></div></div>
+<h3 class="font-black text-xl mt-8 mb-3">My Registered Events</h3><div id="myCalEvents" class="grid md:grid-cols-3 gap-4"></div>
+</section>
+<!-- ========== NOTIFICATIONS ========== -->
+<section id="view-notifications" class="view"><div class="flex justify-between items-center mt-8"><h2 class="text-3xl font-black">Notification Centre</h2><button onclick="markAllRead()" class="btn grad px-4 py-2 rounded-xl text-sm">Mark all as read</button></div><div id="notifList" class="space-y-3 mt-5"></div></section>
+<!-- ========== CHECKIN ========== -->
+<section id="view-checkin" class="view">
+<h2 class="text-3xl font-black mt-8">QR Check-In System</h2>
+<div class="grid lg:grid-cols-2 gap-5 mt-5">
+<div class="glass rounded-3xl p-6">
+<h3 class="font-bold">📷 Scan QR (Camera)</h3><p class="text-sm text-slate-400">Uses device camera if available. Fallback: manual ID below.</p>
+<video id="qrVideo" autoplay playsinline class="w-full rounded-2xl mt-3 bg-black hidden" style="max-height:260px"></video>
+<div class="flex gap-2 mt-3"><button onclick="startScan()" class="btn grad flex-1 py-3 rounded-xl font-bold">Start Camera Scan</button><button onclick="stopScan()" class="btn glass px-4 rounded-xl">Stop</button></div>
+<div class="flex gap-2 mt-4"><input id="manualId" placeholder="Enter Booking ID e.g. ES-XXXXXX"><button onclick="manualCheckin()" class="btn grad px-5 rounded-xl font-bold">Verify</button></div>
+<p id="checkinMsg" class="mt-3 text-sm"></p>
+</div>
+<div class="glass rounded-3xl p-6"><h3 class="font-bold mb-3">Attendance Stats</h3><div id="attendanceStats"></div><div id="attendeeList" class="mt-4 space-y-2 max-h-80 overflow-auto"></div></div>
+</div>
+</section>
+<!-- ========== PROFILE ========== -->
+<section id="view-profile" class="view"><div id="profileContent" class="mt-6 max-w-2xl mx-auto"></div></section>
+<!-- ========== ABOUT ========== -->
+<section id="view-about" class="view">
+<div class="mt-8 rounded-3xl overflow-hidden relative h-72"><img src="https://images.unsplash.com/photo-1505373877841-8d25f7d46678?w=1600&q=80" class="w-full h-full object-cover"><div class="absolute inset-0 bg-black/60 flex items-end p-8"><div><h2 class="text-4xl font-black">About EventSphere</h2><p class="text-slate-200">Building India's most loved event discovery platform since 2024.</p></div></div></div>
+<div class="grid md:grid-cols-3 gap-5 mt-6">
+<div class="glass rounded-3xl p-6"><div class="text-3xl">🎯</div><h3 class="font-black mt-2">Our Mission</h3><p class="text-slate-300 text-sm mt-2">To make every event discoverable, bookable and memorable — for attendees and organizers alike.</p></div>
+<div class="glass rounded-3xl p-6"><div class="text-3xl">🚀</div><h3 class="font-black mt-2">Our Vision</h3><p class="text-slate-300 text-sm mt-2">A futuristic sphere where every celebration, summit and workshop lives in one place.</p></div>
+<div class="glass rounded-3xl p-6"><div class="text-3xl">💎</div><h3 class="font-black mt-2">Our Values</h3><p class="text-slate-300 text-sm mt-2">Trust, transparency, delightful UX and community-first growth.</p></div>
+</div>
+<div class="glass rounded-3xl p-6 mt-6"><h3 class="font-black text-xl">Meet the Team</h3><div class="grid md:grid-cols-4 gap-4 mt-4 text-center" id="teamGrid"></div></div>
+</section>
+<!-- ========== CONTACT ========== -->
+<section id="view-contact" class="view">
+<h2 class="text-3xl font-black mt-8">Contact & Support</h2>
+<div class="grid lg:grid-cols-2 gap-5 mt-5">
+<form onsubmit="sendSupport(event)" class="glass rounded-3xl p-6 space-y-3">
+<input id="supName" required placeholder="Your Name"><input id="supEmail" type="email" required placeholder="Email"><select id="supTopic"><option>General Query</option><option>Booking Issue</option><option>Organizer Support</option><option>Payment (Demo)</option></select><textarea id="supMsg" required placeholder="Your message..." rows="4"></textarea>
+<button class="btn grad w-full py-3 rounded-xl font-bold">Send Message</button><p id="supDone" class="text-green-400 text-sm"></p>
+</form>
+<div class="space-y-4">
+<div class="glass rounded-3xl p-6"><h3 class="font-bold">📍 Head Office</h3><p class="text-slate-300 text-sm mt-1">EventSphere HQ, Hitech City, Hyderabad, India 500081<br>📞 +91 98765 43210 • ✉️ hello@eventsphere.in</p></div>
+<div class="glass rounded-3xl p-6"><h3 class="font-bold mb-3">❓ Frequently Asked Questions</h3><div id="faqList" class="space-y-2"></div></div>
+</div>
+</div>
+</section>
+</main>
+<!-- FOOTER -->
+<footer class="border-t border-white/10 mt-4">
+<div class="max-w-7xl mx-auto px-4 py-10 grid md:grid-cols-4 gap-8">
+<div><div class="font-black text-xl">Event<span class="grad-text">Sphere</span></div><p class="text-slate-400 text-sm mt-2">Discover. Connect. Celebrate. India's smart event management platform.</p><div class="flex gap-2 mt-4"><a class="w-9 h-9 glass rounded-full flex items-center justify-center cursor-pointer hover:bg-pink-500"><i class="fab fa-instagram"></i></a><a class="w-9 h-9 glass rounded-full flex items-center justify-center cursor-pointer hover:bg-blue-500"><i class="fab fa-twitter"></i></a><a class="w-9 h-9 glass rounded-full flex items-center justify-center cursor-pointer hover:bg-red-500"><i class="fab fa-youtube"></i></a><a class="w-9 h-9 glass rounded-full flex items-center justify-center cursor-pointer hover:bg-blue-700"><i class="fab fa-linkedin"></i></a></div></div>
+<div><h4 class="font-bold mb-3">Quick Links</h4><div class="space-y-2 text-sm text-slate-400"><a class="block cursor-pointer hover:text-white" onclick="showView('explore')">Explore Events</a><a class="block cursor-pointer hover:text-white" onclick="goCreate()">Create Event</a><a class="block cursor-pointer hover:text-white" onclick="showView('analytics')">Analytics</a><a class="block cursor-pointer hover:text-white" onclick="showView('calendar')">Calendar</a></div></div>
+<div><h4 class="font-bold mb-3">Categories</h4><div class="space-y-2 text-sm text-slate-400" id="footCats"></div></div>
+<div><h4 class="font-bold mb-3">Contact</h4><p class="text-sm text-slate-400">Hitech City, Hyderabad<br>hello@eventsphere.in<br>+91 98765 43210</p><button onclick="showView('contact')" class="btn grad px-4 py-2 rounded-xl text-sm mt-3">Contact Support</button></div>
+</div>
+<div class="text-center text-xs text-slate-500 pb-6">© 2026 EventSphere • Demo project — payments are simulated, no real transactions occur.</div>
+</footer>
+<!-- TOAST -->
+<div id="toastBox" class="fixed bottom-5 right-5 z-[100] space-y-2"></div>
+<!-- MODAL -->
+<div id="modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center z-[90] p-4"><div class="glass rounded-3xl p-6 max-w-lg w-full max-h-[85vh] overflow-auto" id="modalContent"></div></div>
+<script>
+// ================= DATA =================
+const CATS=["Technology","AI and Machine Learning","Music and Concerts","Sports","Education","Business","Workshops","Cultural Events","College Festivals","Entertainment"];
+const IMG={
+tech:"https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&q=80",
+ai:"https://images.unsplash.com/photo-1677442136019-21780ecad995?w=800&q=80",
+music:"https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=800&q=80",
+sports:"https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=800&q=80",
+edu:"https://images.unsplash.com/photo-1524178232363-1fb2b075b655?w=800&q=80",
+biz:"https://images.unsplash.com/photo-1556761175-b413da4baf72?w=800&q=80",
+work:"https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=800&q=80",
+cult:"https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3?w=800&q=80",
+fest:"https://images.unsplash.com/photo-1523580494863-6f3031224c94?w=800&q=80",
+robot:"https://images.unsplash.com/photo-1485827404703-89b55fcc595e?w=800&q=80",
+mkt:"https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800&q=80",
+ent:"https://images.unsplash.com/photo-1559136555-9303baea8ebd?w=800&q=80",
+web:"https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=800&q=80",
+data:"https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&q=80",
+concert:"https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?w=800&q=80"
+};
+function seedEvents(){return [
+{id:1,title:"AI Innovation Summit 2027",cat:"AI and Machine Learning",city:"Bangalore",venue:"Prestige Tech Park",address:"Outer Ring Road, Bangalore",date:"2027-03-12",time:"09:00",endTime:"18:00",price:4999,total:500,booked:342,rating:4.9,reviews:128,img:IMG.ai,desc:"India's biggest AI summit featuring keynotes from global AI leaders, live demos, research posters and startup showcases. Network with 5,000+ innovators.",org:"TechSphere India",speakers:"Dr. Aisha Khan, Prof. Raj Menon, Sarah Chen (Google AI)",status:"approved",featured:true,mode:"Offline"},
+{id:2,title:"International Tech Conference 2026",cat:"Technology",city:"Hyderabad",venue:"HICC Novotel",address:"Hitech City, Hyderabad",date:"2026-09-18",time:"10:00",endTime:"17:00",price:2999,total:800,booked:521,rating:4.8,reviews:96,img:IMG.tech,desc:"Two days of cutting-edge technology talks — cloud, cybersecurity, blockchain and product design with 40+ speakers from Fortune 500 companies.",org:"Global Tech Forum",speakers:"Arjun Patel, Lisa Wong, David Miller",status:"approved",featured:true,mode:"Hybrid"},
+{id:3,title:"College Cultural Fest — UDAAN 2026",cat:"College Festivals",city:"Pune",venue:"Symbiosis International University",address:"Lavale, Pune",date:"2026-08-22",time:"08:00",endTime:"22:00",price:0,total:2000,booked:1450,rating:4.7,reviews:210,img:IMG.fest,desc:"Three days of music, dance, fashion shows, gaming and food stalls. The most awaited college fest of the year with celebrity night!",org:"UDAAN Fest Committee",speakers:"DJ Night, Dance Crew, Fashion Show",status:"approved",featured:true,mode:"Offline"},
+{id:4,title:"Startup Founders Meetup",cat:"Business",city:"Mumbai",venue:"WeWork BKC",address:"Bandra Kurla Complex, Mumbai",date:"2026-07-25",time:"18:00",endTime:"21:00",price:499,total:150,booked:98,rating:4.6,reviews:45,img:IMG.ent,desc:"An evening for founders, investors and mentors. Pitch your startup, get feedback and find co-founders. Free pizza & great conversations!",org:"Startup India Network",speakers:"VC Panel, 5 Founder Pitches",status:"approved",mode:"Offline"},
+{id:5,title:"Python Programming Workshop",cat:"Workshops",city:"Online",venue:"Online (Zoom)",address:"Virtual Event",date:"2026-07-30",time:"11:00",endTime:"14:00",price:999,total:300,booked:187,rating:4.8,reviews:73,img:IMG.web,desc:"Hands-on Python workshop: build real projects, learn automation, APIs and data handling. Certificate included. Beginner friendly.",org:"CodeCraft Academy",speakers:"Rahul Sharma (Ex-Google)",status:"approved",mode:"Online"},
+{id:6,title:"Music and Dance Festival — Rhythm Nights",cat:"Music and Concerts",city:"Mumbai",venue:"Jio World Centre",address:"BKC, Mumbai",date:"2026-10-05",time:"17:00",endTime:"23:00",price:1999,total:3000,booked:2340,rating:4.9,reviews:340,img:IMG.music,desc:"A night of electrifying live music, dance battles and DJ sets. 12 artists, 3 stages, food trucks and an unforgettable vibe.",org:"Rhythm Events Co.",speakers:"Arijit Live, DJ KSHMR, Dance Crew",status:"approved",featured:true,mode:"Offline"},
+{id:7,title:"Data Science Bootcamp",cat:"Education",city:"Bangalore",venue:"Online + Bangalore Hub",address:"Koramangala, Bangalore",date:"2026-08-10",time:"09:00",endTime:"16:00",price:14999,total:120,booked:76,rating:4.7,reviews:58,img:IMG.data,desc:"4-week intensive bootcamp covering ML, deep learning, SQL and deployment. Build 6 portfolio projects with mentor support.",org:"DataMinds Institute",speakers:"Dr. Priya Nair, ML Mentors",status:"approved",mode:"Hybrid"},
+{id:8,title:"Robotics Exhibition 2026",cat:"Technology",city:"Chennai",venue:"Chennai Trade Centre",address:"Nandambakkam, Chennai",date:"2026-11-14",time:"09:00",endTime:"18:00",price:349,total:1000,booked:430,rating:4.5,reviews:67,img:IMG.robot,desc:"See humanoid robots, drone races, robotic arms and student innovations. Live demos and workshops for all ages.",org:"RoboLabs India",speakers:"Robotics Engineers, Student Teams",status:"approved",mode:"Offline"},
+{id:9,title:"Digital Marketing Seminar",cat:"Business",city:"Delhi",venue:"Le Meridien",address:"Janpath, New Delhi",date:"2026-08-05",time:"10:00",endTime:"15:00",price:1499,total:250,booked:142,rating:4.6,reviews:39,img:IMG.mkt,desc:"Master SEO, ads, content and AI marketing tools. Learn from top growth marketers with live case studies and templates.",org:"GrowthGuru",speakers:"Neha Gupta, Marketing Heads",status:"approved",mode:"Offline"},
+{id:10,title:"National Sports Championship",cat:"Sports",city:"Delhi",venue:"Jawaharlal Nehru Stadium",address:"Lodhi Colony, Delhi",date:"2026-12-01",time:"07:00",endTime:"20:00",price:299,total:5000,booked:3100,rating:4.8,reviews:180,img:IMG.sports,desc:"Athletics, football finals and esports championship. Cheer for your favourite teams in a packed stadium atmosphere.",org:"SportsIndia Federation",speakers:"National Athletes, Commentators",status:"approved",mode:"Offline"},
+{id:11,title:"Entrepreneurship Conference 2026",cat:"Business",city:"Hyderabad",venue:"T-Hub",address:"Madhapur, Hyderabad",date:"2026-09-02",time:"09:00",endTime:"17:00",price:2499,total:400,booked:265,rating:4.7,reviews:52,img:IMG.biz,desc:"Founder stories, funding masterclasses and ecosystem networking. Meet 100+ investors and 300+ founders.",org:"T-Hub Foundation",speakers:"Unicorn Founders, Investors",status:"approved",mode:"Offline"},
+{id:12,title:"Web Development Workshop",cat:"Workshops",city:"Online",venue:"Online (Google Meet)",address:"Virtual Event",date:"2026-07-28",time:"10:00",endTime:"13:00",price:799,total:500,booked:312,rating:4.9,reviews:91,img:IMG.web,desc:"Build a full-stack web app in 3 hours — React, Node.js and deployment. Live coding, Q&A and certificate.",org:"DevSphere",speakers:"Kunal Verma (Senior Dev)",status:"approved",mode:"Online"},
+{id:13,title:"Classical Cultural Evening",cat:"Cultural Events",city:"Chennai",venue:"Music Academy",address:"TTK Road, Chennai",date:"2026-08-15",time:"18:30",endTime:"21:30",price:1200,total:600,booked:380,rating:4.8,reviews:44,img:IMG.cult,desc:"An evening of Carnatic music, Bharatanatyam and traditional arts by renowned artists.",org:"Chennai Cultural Trust",speakers:"Pt. Ravi Shankar Jr., Dance Troupe",status:"approved",mode:"Offline"},
+{id:14,title:"Entertainment Expo & Gaming Arena",cat:"Entertainment",city:"Bangalore",venue:"BIEC",address:"Tumkur Road, Bangalore",date:"2026-11-20",time:"10:00",endTime:"20:00",price:599,total:2500,booked:980,rating:4.6,reviews:77,img:IMG.concert,desc:"Gaming arena, cosplay contest, VR experiences and celebrity meet-and-greets. Fun for the whole family!",org:"FunZone Events",speakers:"Esports Pros, Cosplayers",status:"approved",mode:"Offline"},
+{id:15,title:"New: Quantum Computing Talk (Pending Approval)",cat:"Technology",city:"Online",venue:"Online",address:"Virtual",date:"2026-10-10",time:"16:00",endTime:"18:00",price:0,total:200,booked:0,rating:5,reviews:0,img:IMG.tech,desc:"Intro to quantum computing for beginners.",org:"Quantum Club",speakers:"Dr. Test",status:"pending",mode:"Online"}
+]}
+function seedDB(){
+ if(localStorage.getItem('es_db')) return;
+ const db={
+  users:[
+   {id:1,name:"Admin Sphere",email:"admin@eventsphere.com",pass:"admin123",role:"admin",avatar:"",phone:"+91 90000 00001",city:"Hyderabad",joined:"2024-01-10"},
+   {id:2,name:"Priya Organizer",email:"organizer@demo.com",pass:"demo123",role:"organizer",avatar:"",phone:"+91 90000 00002",city:"Bangalore",joined:"2024-03-15"},
+   {id:3,name:"Aarav Attendee",email:"attendee@demo.com",pass:"demo123",role:"attendee",avatar:"",phone:"+91 90000 00003",city:"Mumbai",joined:"2024-06-20"}
+  ],
+  events:seedEvents(),
+  bookings:[],reviews:[{id:1,eventId:6,user:"Sneha K.",rating:5,text:"Best concert ever! Amazing sound and crowd.",date:"2026-06-01"},{id:2,eventId:1,user:"Rohan M.",rating:5,text:"Incredible speakers and networking.",date:"2026-06-05"}],
+  wishlist:[],notifications:[{id:1,userId:3,text:"Welcome to EventSphere! Explore trending events 🎉",read:false,date:new Date().toISOString()},{id:2,userId:2,text:"Your event 'AI Innovation Summit' is trending!",read:false,date:new Date().toISOString()}],
+  activities:["Admin logged in","New event published: Rhythm Nights","Booking ES-DEMO123 confirmed"],
+  coupons:{WELCOME10:10,SPHERE20:20,FREE50:50},
+  session:null,subs:[]
+ };
+ localStorage.setItem('es_db',JSON.stringify(db));
+}
+seedDB();
+let DB=JSON.parse(localStorage.getItem('es_db'));
+function save(){localStorage.setItem('es_db',JSON.stringify(DB))}
+function me(){return DB.users.find(u=>u.id===DB.session)||null}
+function toast(msg,ok=true){let d=document.createElement('div');d.className=`toast ${ok?'bg-green-600':'bg-red-600'} text-white px-5 py-3 rounded-2xl shadow-xl text-sm font-semibold max-w-xs`;d.textContent=msg;document.getElementById('toastBox').appendChild(d);setTimeout(()=>d.remove(),3500)}
+function notify(userId,text){DB.notifications.unshift({id:Date.now(),userId,text,read:false,date:new Date().toISOString()});save();updateBadges()}
+function logAct(t){DB.activities.unshift(t);DB.activities=DB.activities.slice(0,20);save()}
+function fmt(n){return '₹'+Number(n).toLocaleString('en-IN')}
+function fmtDate(d){return new Date(d).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}
+function stars(r){let s='';for(let i=1;i<=5;i++)s+=`<span class="${i<=Math.round(r)?'text-yellow-400':'text-slate-500'}">★</span>`;return s}
+function isWish(id){return me()&&DB.wishlist.some(w=>w.userId===me().id&&w.eventId===id)}
+function avail(e){return e.total-e.booked}
+// ================= NAV / VIEWS =================
+let charts={};
+function showView(v){
+ document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
+ let el=document.getElementById('view-'+v); if(el) el.classList.add('active');
+ document.getElementById('mobileMenu').classList.add('hidden');
+ window.scrollTo({top:0,behavior:'smooth'});
+ if(v==='explore') applyFilters();
+ if(v==='home') renderHome();
+ if(v==='mybookings') renderBookings();
+ if(v==='wishlist') renderWishlist();
+ if(v==='dashboard') renderDashboard();
+ if(v==='analytics') renderAnalytics();
+ if(v==='calendar') renderCalendar();
+ if(v==='notifications') renderNotifs();
+ if(v==='checkin') renderCheckin();
+ if(v==='profile') renderProfile();
+ updateBadges();
+}
+function toggleTheme(){document.body.classList.toggle('light');toast(document.body.classList.contains('light')?'Light mode on ☀️':'Dark mode on 🌙')}
+function updateBadges(){
+ let u=me(); let wc=u?DB.wishlist.filter(w=>w.userId===u.id).length:0;
+ document.getElementById('wishCount').textContent=wc;
+ let nc=u?DB.notifications.filter(n=>n.userId===u.id&&!n.read).length:0;
+ document.getElementById('notifBadge').textContent=nc;
+ document.getElementById('statEvents').textContent=DB.events.filter(e=>e.status==='approved').length;
+ document.getElementById('statUsers').textContent=DB.users.length;
+ document.getElementById('statBookings').textContent=DB.bookings.length;
+ renderAuthArea();
+}
+function renderAuthArea(){
+ let u=me(),box=document.getElementById('authArea');
+ if(!u){box.innerHTML=`<button onclick="showView('auth')" class="btn grad px-5 py-2.5 rounded-full font-bold text-sm">Login</button>`;return}
+ box.innerHTML=`<div class="flex items-center gap-2"><button onclick="showView('profile')" class="flex items-center gap-2 glass rounded-full pl-1 pr-3 py-1">${u.avatar?`<img src="${u.avatar}" class="w-8 h-8 rounded-full object-cover">`:`<span class="w-8 h-8 grad rounded-full flex items-center justify-center font-bold">${u.name[0]}</span>`}<span class="hidden md:block text-sm font-bold">${u.name.split(' ')[0]}</span></button><button onclick="showView('dashboard')" class="btn glass px-3 py-2 rounded-full text-xs font-bold hidden md:block">Dashboard</button><button onclick="logout()" class="btn bg-red-500 px-3 py-2 rounded-full text-xs font-bold">Logout</button></div>`;
+}
+// ================= HOME =================
+function eventCard(e){
+ let w=isWish(e.id);
+ return `<div class="glass rounded-3xl overflow-hidden card cursor-pointer" onclick="openEvent(${e.id})">
+ <div class="relative h-44"><img src="${e.img}" class="w-full h-full object-cover"><span class="absolute top-3 left-3 badge ${e.price==0?'bg-green-500':'grad'} text-white">${e.price==0?'FREE':fmt(e.price)}</span>
+ <button onclick="event.stopPropagation();toggleWish(${e.id})" class="absolute top-3 right-3 w-9 h-9 rounded-full ${w?'bg-pink-500':'bg-black/50'} flex items-center justify-center"><i class="fa fa-heart"></i></button>
+ <span class="absolute bottom-3 left-3 badge bg-black/60 text-white">${e.cat}</span></div>
+ <div class="p-4"><h3 class="font-black leading-tight">${e.title}</h3>
+ <p class="text-xs text-slate-400 mt-1">📅 ${fmtDate(e.date)} • ${e.time} &nbsp;|&nbsp; 📍 ${e.city}</p>
+ <div class="flex justify-between items-center mt-3"><span class="text-sm">${stars(e.rating)} <b>${e.rating}</b> (${e.reviews})</span><span class="text-xs ${avail(e)<50?'text-red-400':'text-green-400'} font-bold">${avail(e)} left</span></div>
+ <div class="h-1.5 bg-white/10 rounded-full mt-2"><div class="h-full grad rounded-full" style="width:${Math.min(100,e.booked/e.total*100)}%"></div></div>
+ <button class="btn grad w-full py-2.5 rounded-xl mt-3 font-bold text-sm">View Details →</button></div></div>`;
+}
+function renderHome(){
+ let approved=DB.events.filter(e=>e.status==='approved');
+ document.getElementById('featuredGrid').innerHTML=approved.filter(e=>e.featured).slice(0,4).map(eventCard).join('')||approved.slice(0,4).map(eventCard).join('');
+ document.getElementById('upcomingGrid').innerHTML=[...approved].sort((a,b)=>new Date(a.date)-new Date(b.date)).slice(0,4).map(eventCard).join('');
+ document.getElementById('catMarquee').innerHTML=[...CATS,...CATS].map(c=>`<span class="glass px-5 py-2.5 rounded-full text-sm font-bold whitespace-nowrap cursor-pointer hover:bg-purple-600" onclick="filterCat('${c}')">${c}</span>`).join('');
+ document.getElementById('testimonials').innerHTML=[
+  {n:"Sneha Kapoor",r:"Attendee, Mumbai",t:"Booking took 30 seconds and my QR ticket was instant. Best event app I've used!",img:"https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200&q=80"},
+  {n:"Rohan Mehta",r:"Organizer, Bangalore",t:"The organizer dashboard and check-in system saved us hours. Revenue tracking is superb.",img:"https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&q=80"},
+  {n:"Ananya Iyer",r:"Student, Pune",t:"Found my college fest, booked free tickets and got reminders. EventSphere is a game changer!",img:"https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=200&q=80"}
+ ].map(x=>`<div class="glass rounded-3xl p-5"><div class="text-yellow-400">★★★★★</div><p class="text-sm text-slate-300 mt-2">"${x.t}"</p><div class="flex items-center gap-3 mt-4"><img src="${x.img}" class="w-10 h-10 rounded-full object-cover"><div><b class="text-sm">${x.n}</b><div class="text-xs text-slate-400">${x.r}</div></div></div></div>`).join('');
+ document.getElementById('teamGrid').innerHTML=[["Arjun Rao","Founder & CEO","https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=300&q=80"],["Meera Nair","Head of Product","https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=300&q=80"],["Vikram Singh","Tech Lead","https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=300&q=80"],["Kavya Reddy","Design Head","https://images.unsplash.com/photo-1580489944761-15a19d654956?w=300&q=80"]].map(t=>`<div><img src="${t[2]}" class="w-20 h-20 rounded-full object-cover mx-auto border-2 border-purple-500"><b class="block mt-2 text-sm">${t[0]}</b><span class="text-xs text-slate-400">${t[1]}</span></div>`).join('');
+ document.getElementById('footCats').innerHTML=CATS.slice(0,5).map(c=>`<a class="block cursor-pointer hover:text-white" onclick="filterCat('${c}')">${c}</a>`).join('');
+}
+function filterCat(c){showView('explore');document.getElementById('fCategory').value=c;applyFilters()}
+function subscribe(e){e.preventDefault();let em=document.getElementById('newsEmail').value;DB.subs.push(em);save();document.getElementById('newsMsg').textContent='✅ Subscribed! Welcome to the Sphere community.';toast('Newsletter subscribed!');e.target.reset()}
+// ================= EXPLORE =================
+function initFilters(){
+ document.getElementById('fCategory').innerHTML='<option value="">All Categories</option>'+CATS.map(c=>`<option>${c}</option>`).join('');
+ document.getElementById('evCategory').innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
+ document.getElementById('catPills').innerHTML=['All',...CATS].map(c=>`<button onclick="pillCat('${c}')" class="glass px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap hover:bg-purple-600">${c}</button>`).join('');
+}
+function pillCat(c){document.getElementById('fCategory').value=c==='All'?'':c;applyFilters()}
+function applyFilters(){
+ let q=(document.getElementById('fSearch').value||document.getElementById('globalSearch').value||'').toLowerCase();
+ let cat=document.getElementById('fCategory').value, city=document.getElementById('fCity').value||document.getElementById('globalCity').value, sort=document.getElementById('fSort').value, price=document.getElementById('fPrice').value, date=document.getElementById('fDate').value;
+ let list=DB.events.filter(e=>e.status==='approved');
+ if(q) list=list.filter(e=>(e.title+e.cat+e.city+e.venue).toLowerCase().includes(q));
+ if(cat) list=list.filter(e=>e.cat===cat);
+ if(city) list=list.filter(e=>e.city===city);
+ if(date) list=list.filter(e=>e.date===date);
+ if(price==='free') list=list.filter(e=>e.price===0);
+ if(price==='paid') list=list.filter(e=>e.price>0);
+ if(price==='under1000') list=list.filter(e=>e.price>0&&e.price<=1000);
+ if(price==='under5000') list=list.filter(e=>e.price>0&&e.price<=5000);
+ if(sort==='popular') list.sort((a,b)=>b.booked-a.booked);
+ if(sort==='date') list.sort((a,b)=>new Date(a.date)-new Date(b.date));
+ if(sort==='priceLow') list.sort((a,b)=>a.price-b.price);
+ if(sort==='priceHigh') list.sort((a,b)=>b.price-a.price);
+ if(sort==='rating') list.sort((a,b)=>b.rating-a.rating);
+ document.getElementById('exploreGrid').innerHTML=list.length?list.map(eventCard).join(''):`<div class="col-span-full glass rounded-3xl p-10 text-center"><div class="text-5xl">🔍</div><h3 class="font-black text-xl mt-2">No events found</h3><p class="text-slate-400">Try different filters or search terms.</p><button onclick="resetFilters()" class="btn grad px-5 py-2 rounded-xl mt-4">Reset Filters</button></div>`;
+ document.getElementById('resultCount').textContent=`Showing ${list.length} event(s) • Trending: ${[...DB.events].sort((a,b)=>b.booked-a.booked)[0]?.title||''}`;
+}
+function resetFilters(){['fSearch','fCategory','fCity','fPrice','fDate','globalSearch','globalCity'].forEach(id=>document.getElementById(id).value='');document.getElementById('fSort').value='popular';applyFilters()}
+// ================= DETAIL =================
+let currentEvent=null;
+function openEvent(id){
+ let e=DB.events.find(x=>x.id===id); if(!e)return; currentEvent=e;
+ let revs=DB.reviews.filter(r=>r.eventId===id);
+ let avg=revs.length?(revs.reduce((a,b)=>a+b.rating,0)/revs.length).toFixed(1):e.rating;
+ document.getElementById('detailContent').innerHTML=`
+ <button onclick="showView('explore')" class="btn glass px-4 py-2 rounded-full text-sm mb-4">← Back to Events</button>
+ <div class="relative rounded-3xl overflow-hidden h-80"><img src="${e.img}" class="w-full h-full object-cover"><div class="absolute inset-0 bg-gradient-to-t from-black/85 to-transparent flex items-end p-6"><div><span class="badge grad text-white">${e.cat}</span><h1 class="text-3xl md:text-5xl font-black mt-2">${e.title}</h1><p class="text-slate-200">📍 ${e.venue}, ${e.city} • 📅 ${fmtDate(e.date)} • ⏰ ${e.time} – ${e.endTime}</p></div></div></div>
+ <div class="grid lg:grid-cols-3 gap-5 mt-5">
+ <div class="lg:col-span-2 space-y-5">
+  <div class="glass rounded-3xl p-6"><h3 class="font-black text-xl">About this event</h3><p class="text-slate-300 mt-2 leading-relaxed">${e.desc}</p>
+  <div class="grid md:grid-cols-2 gap-3 mt-4 text-sm"><div class="glass rounded-xl p-3">🎤 <b>Speakers:</b> ${e.speakers||'TBA'}</div><div class="glass rounded-xl p-3">🏢 <b>Organizer:</b> ${e.org}</div><div class="glass rounded-xl p-3">📍 <b>Venue:</b> ${e.venue}, ${e.address}</div><div class="glass rounded-xl p-3">🌐 <b>Mode:</b> ${e.mode||'Offline'}</div></div></div>
+  <div class="glass rounded-3xl p-6"><h3 class="font-black text-xl mb-3">📅 Event Schedule</h3>
+  ${[['09:00','Registration & Welcome Coffee'],['10:00','Opening Keynote'],['11:30','Panel Discussion & Q&A'],['13:00','Lunch & Networking'],['14:00','Workshops & Live Demos'],['16:30','Closing Ceremony & Awards']].map(s=>`<div class="flex gap-4 py-2 border-b border-white/10 text-sm"><b class="text-pink-400 w-16">${s[0]}</b><span>${s[1]}</span></div>`).join('')}</div>
+  <div class="glass rounded-3xl p-6"><h3 class="font-black text-xl mb-3">🖼️ Gallery</h3><div class="grid grid-cols-3 gap-2">${[e.img,IMG.tech,IMG.biz].map(i=>`<img src="${i}" class="rounded-xl h-28 w-full object-cover">`).join('')}</div>
+  <div class="mt-4 rounded-xl overflow-hidden h-40 bg-slate-800 flex items-center justify-center text-center p-4"><div><div class="text-3xl">🗺️</div><b>${e.venue}</b><p class="text-sm text-slate-400">${e.address}, ${e.city}</p><a class="text-cyan-400 text-sm" target="_blank" href="https://maps.google.com/?q=${encodeURIComponent(e.venue+' '+e.city)}">Open in Google Maps →</a></div></div></div>
+  <div class="glass rounded-3xl p-6"><h3 class="font-black text-xl">⭐ Reviews (${avg} avg)</h3><div id="revList" class="space-y-3 mt-3">${revs.length?revs.map(r=>`<div class="glass rounded-xl p-3"><b>${r.user}</b> <span class="text-yellow-400">${'★'.repeat(r.rating)}</span><p class="text-sm text-slate-300">${r.text}</p></div>`).join(''):'<p class="text-slate-400 text-sm">No reviews yet. Be the first!</p>'}</div>
+  <form onsubmit="submitReview(event,${e.id})" class="mt-4 space-y-2"><select id="revRating"><option value="5">★★★★★ 5</option><option value="4">★★★★ 4</option><option value="3">★★★ 3</option><option value="2">★★ 2</option><option value="1">★ 1</option></select><textarea id="revText" required placeholder="Write your review..."></textarea><button class="btn grad px-5 py-2.5 rounded-xl font-bold text-sm">Submit Review</button></form></div>
+ </div>
+ <div class="space-y-4">
+  <div class="glass rounded-3xl p-6 sticky top-24">
+   <div class="flex justify-between items-center"><span class="text-3xl font-black">${e.price==0?'FREE':fmt(e.price)}</span><span class="badge bg-green-500 text-white">${avail(e)} seats left</span></div>
+   <div class="h-2 bg-white/10 rounded-full mt-3"><div class="h-full grad rounded-full" style="width:${e.booked/e.total*100}%"></div></div><p class="text-xs text-slate-400 mt-1">${e.booked}/${e.total} booked</p>
+   <button onclick="startBooking(${e.id})" class="btn grad w-full py-3.5 rounded-xl font-black mt-4">🎟️ Register Now</button>
+   <div class="grid grid-cols-2 gap-2 mt-2"><button onclick="toggleWish(${e.id});openEvent(${e.id})" class="btn glass py-2.5 rounded-xl text-sm font-bold">${isWish(e.id)?'❤️ Saved':'🤍 Wishlist'}</button><button onclick="shareEvent(${e.id})" class="btn glass py-2.5 rounded-xl text-sm font-bold">🔗 Share</button></div>
+   <button onclick="cancelEventFlow(${e.id})" class="w-full text-red-400 text-xs mt-3">Event cancellation info</button>
+   <div class="text-xs text-slate-400 mt-4 space-y-1"><p>✓ Instant QR ticket</p><p>✓ Free cancellation (demo)</p><p>✓ Secure demo payment</p></div>
+  </div>
+  <div class="glass rounded-3xl p-5"><h4 class="font-bold">Organizer</h4><div class="flex items-center gap-3 mt-2"><span class="w-11 h-11 grad rounded-full flex items-center justify-center font-black">${e.org[0]}</span><div><b>${e.org}</b><div class="text-xs text-slate-400">Verified Organizer ✓</div></div></div></div>
+ </div></div>`;
+ showView('detail');
+}
+function submitReview(ev,id){ev.preventDefault();let u=me();if(!u){toast('Please login to review',false);showView('auth');return}DB.reviews.unshift({id:Date.now(),eventId:id,user:u.name,rating:+document.getElementById('revRating').value,text:document.getElementById('revText').value,date:new Date().toISOString().slice(0,10)});save();toast('Review submitted! ⭐');openEvent(id)}
+function shareEvent(id){let e=DB.events.find(x=>x.id===id);let txt=`Check out ${e.title} on EventSphere! ${fmtDate(e.date)} in ${e.city}`;if(navigator.share){navigator.share({title:e.title,text:txt,url:location.href}).catch(()=>{})}else{navigator.clipboard.writeText(txt+' '+location.href);toast('Event link copied to clipboard! 🔗')}}
+function cancelEventFlow(id){openModal(`<h3 class="font-black text-xl">Event Cancellation</h3><p class="text-sm text-slate-300 mt-2">If this event is cancelled by the organizer, all attendees receive a full refund (demo) and a notification. Organizers can cancel from their dashboard.</p><button onclick="closeModal()" class="btn grad px-5 py-2 rounded-xl mt-4">Got it</button>`)}
+// ================= WISHLIST =================
+function toggleWish(id){let u=me();if(!u){toast('Login to save wishlist',false);showView('auth');return}let i=DB.wishlist.findIndex(w=>w.userId===u.id&&w.eventId===id);if(i>=0){DB.wishlist.splice(i,1);toast('Removed from wishlist')}else{DB.wishlist.push({userId:u.id,eventId:id});toast('❤️ Added to wishlist')}save();updateBadges();renderHome()}
+function renderWishlist(){let u=me();if(!u){document.getElementById('wishlistGrid').innerHTML='<p class="glass rounded-2xl p-6">Please login to view wishlist.</p>';return}let list=DB.wishlist.filter(w=>w.userId===u.id).map(w=>DB.events.find(e=>e.id===w.eventId)).filter(Boolean);document.getElementById('wishlistGrid').innerHTML=list.length?list.map(e=>`<div>${eventCard(e)}<div class="flex gap-2 mt-2"><button onclick="startBooking(${e.id})" class="btn grad flex-1 py-2 rounded-xl text-sm font-bold">Register Directly</button><button onclick="toggleWish(${e.id});renderWishlist()" class="btn bg-red-500 px-4 rounded-xl text-sm">Remove</button></div></div>`).join(''):'<div class="col-span-full glass rounded-3xl p-10 text-center">🤍 Your wishlist is empty. Tap ❤️ on any event to save it!</div>'}
+// ================= AUTH =================
+let authMode='login';
+function authTab(m){authMode=m;document.getElementById('tabLogin').className='flex-1 py-2 rounded-lg font-bold '+(m==='login'?'grad':'');document.getElementById('tabReg').className='flex-1 py-2 rounded-lg font-bold '+(m==='register'?'grad':'');document.getElementById('nameField').classList.toggle('hidden',m==='login');document.getElementById('roleField').classList.toggle('hidden',m==='login');document.getElementById('authTitle').textContent=m==='login'?'Welcome Back':'Create Account';document.getElementById('authBtn').textContent=m==='login'?'Login':'Register'}
+function togglePass(){let p=document.getElementById('authPass');p.type=p.type==='password'?'text':'password'}
+function fillDemo(e,p){authTab('login');document.getElementById('authEmail').value=e;document.getElementById('authPass').value=p}
+function handleAuth(ev){ev.preventDefault();let email=document.getElementById('authEmail').value.trim().toLowerCase(),pass=document.getElementById('authPass').value,err=document.getElementById('authError');
+ if(authMode==='register'){let name=document.getElementById('authName').value.trim();if(!name||name.length<3){err.textContent='Please enter a valid name.';return}if(DB.users.some(u=>u.email===email)){err.textContent='Email already registered. Please login.';return}let role=document.getElementById('authRole').value;let nu={id:Date.now(),name,email,pass,role,avatar:'',phone:'',city:'',joined:new Date().toISOString().slice(0,10)};DB.users.push(nu);DB.session=nu.id;save();notify(nu.id,'Welcome to EventSphere! Your account is ready 🎉');logAct(`New user registered: ${name}`);toast('Account created! Welcome '+name.split(' ')[0]+' 🎉');showView('dashboard')}
+ else{let u=DB.users.find(x=>x.email===email&&x.pass===pass);if(!u){err.textContent='Invalid email or password. Try demo accounts below.';return}DB.session=u.id;save();toast('Welcome back, '+u.name.split(' ')[0]+'! 👋');logAct(`User logged in: ${u.name}`);showView('dashboard')}
+ updateBadges()}
+function forgotPass(){let em=prompt('Enter your registered email:');if(!em)return;let u=DB.users.find(x=>x.email===em.toLowerCase());if(u){alert('Demo password reset: Your password is "'+u.pass+'" (shown for demo purposes).');toast('Password hint shown')}else toast('Email not found',false)}
+function logout(){DB.session=null;save();updateBadges();toast('Logged out. See you soon! 👋');showView('home')}
+function goCreate(){let u=me();if(!u){toast('Login as organizer to create events',false);showView('auth');return}if(u.role==='attendee'){toast('Switch to Organizer role to create events. Demo: login as organizer@demo.com',false);openModal(`<h3 class="font-black text-xl">Organizer Access</h3><p class="text-sm mt-2 text-slate-300">Your current role is <b>Attendee</b>. Organizers can create events. Use the demo organizer account:</p><p class="glass rounded-xl p-3 mt-3 text-sm">organizer@demo.com / demo123</p><button onclick="fillDemo('organizer@demo.com','demo123');closeModal();showView('auth')" class="btn grad px-5 py-2.5 rounded-xl mt-4 font-bold">Use Organizer Account</button>`);return}document.getElementById('createTitle').textContent='Create Event';['evId','evName','evVenue','evCity','evAddress','evDesc','evContact','evSpeaker','evImage'].forEach(id=>document.getElementById(id).value='');showView('create')}
+let uploadedBanner='';
+function uploadBanner(inp){let f=inp.files[0];if(!f)return;let r=new FileReader();r.onload=e=>{uploadedBanner=e.target.result;toast('Banner uploaded! 🖼️')};r.readAsDataURL(f)}
+function saveEvent(ev){ev.preventDefault();let u=me();let id=document.getElementById('evId').value;let data={title:document.getElementById('evName').value,cat:document.getElementById('evCategory').value,date:document.getElementById('evDate').value,time:document.getElementById('evTime').value,endTime:document.getElementById('evEndTime').value,venue:document.getElementById('evVenue').value,city:document.getElementById('evCity').value,address:document.getElementById('evAddress').value,mode:document.getElementById('evMode').value,price:+document.getElementById('evPrice').value,total:+document.getElementById('evQty').value,desc:document.getElementById('evDesc').value,img:uploadedBanner||document.getElementById('evImage').value||IMG.tech,speakers:document.getElementById('evSpeaker').value,org:u.name,contact:document.getElementById('evContact').value};
+ if(id){let e=DB.events.find(x=>x.id==id);Object.assign(e,data);toast('Event updated! ✅')}
+ else{let ne={id:Date.now(),booked:0,rating:5,reviews:0,status:u.role==='admin'?'approved':'pending',featured:false,...data};DB.events.unshift(ne);notify(u.id,`Event "${ne.title}" submitted ${u.role==='admin'?'and published':'for approval'}!`);logAct(`New event created: ${ne.title}`);toast(u.role==='admin'?'Event published! 🚀':'Event submitted for admin approval! ⏳')}
+ save();updateBadges();showView('dashboard')}
+function saveDraft(){let u=me();let t=document.getElementById('evName').value||'Untitled Draft';DB.events.unshift({id:Date.now(),title:t,cat:document.getElementById('evCategory').value,city:document.getElementById('evCity').value||'Online',venue:document.getElementById('evVenue').value||'TBA',address:'',date:document.getElementById('evDate').value||'2026-12-31',time:'10:00',endTime:'12:00',price:+document.getElementById('evPrice').value||0,total:+document.getElementById('evQty').value||100,booked:0,rating:5,reviews:0,img:uploadedBanner||IMG.tech,desc:document.getElementById('evDesc').value||'Draft event',org:u.name,speakers:'',status:'draft',mode:'Offline'});save();toast('Draft saved! 💾');showView('dashboard')}
+function editEvent(id){let e=DB.events.find(x=>x.id===id);document.getElementById('evId').value=e.id;document.getElementById('evName').value=e.title;document.getElementById('evCategory').value=e.cat;document.getElementById('evDate').value=e.date;document.getElementById('evTime').value=e.time;document.getElementById('evVenue').value=e.venue;document.getElementById('evCity').value=e.city;document.getElementById('evPrice').value=e.price;document.getElementById('evQty').value=e.total;document.getElementById('evDesc').value=e.desc;document.getElementById('createTitle').textContent='Edit Event';showView('create')}
+function deleteEvent(id){if(!confirm('Delete this event permanently?'))return;DB.events=DB.events.filter(e=>e.id!==id);save();toast('Event deleted 🗑️');renderDashboard();updateBadges()}
+// ================= BOOKING =================
+let booking={eventId:null,qty:1,coupon:'',discount:0,payMethod:'UPI'};
+function startBooking(id){let u=me();if(!u){toast('Please login to book tickets',false);showView('auth');return}let e=DB.events.find(x=>x.id===id);if(avail(e)<=0){toast('Sold out!',false);return}booking={eventId:id,qty:1,coupon:'',discount:0,payMethod:'UPI'};renderBooking();showView('booking')}
+function renderBooking(){
+ let e=DB.events.find(x=>x.id===booking.eventId);let sub=e.price*booking.qty;let disc=Math.round(sub*booking.discount/100);let total=sub-disc;
+ document.getElementById('bookingContent').innerHTML=`
+ <button onclick="openEvent(${e.id})" class="btn glass px-4 py-2 rounded-full text-sm mb-4">← Back</button>
+ <div class="grid lg:grid-cols-2 gap-5">
+ <div class="glass rounded-3xl p-6">
+ <img src="${e.img}" class="rounded-2xl h-40 w-full object-cover"><h2 class="font-black text-2xl mt-3">${e.title}</h2><p class="text-slate-400 text-sm">📅 ${fmtDate(e.date)} • ${e.time} • 📍 ${e.venue}, ${e.city}</p>
+ <h3 class="font-bold mt-5 mb-2">Select Ticket Category</h3>
+ <div class="grid grid-cols-3 gap-2">${[['General',1],['VIP',1.5],['Student',0.7]].map((t,i)=>`<button onclick="setCat(${t[1]})" class="glass rounded-xl p-3 text-sm font-bold ${booking.mult===t[1]||(!booking.mult&&i===0)?'!bg-purple-600':''}">${t[0]}<br><span class="text-xs">${fmt(Math.round(e.price*t[1]))}</span></button>`).join('')}</div>
+ <h3 class="font-bold mt-5 mb-2">Number of Tickets</h3>
+ <div class="flex items-center gap-3"><button onclick="chgQty(-1)" class="w-10 h-10 glass rounded-xl font-black">−</button><b class="text-xl w-8 text-center">${booking.qty}</b><button onclick="chgQty(1)" class="w-10 h-10 glass rounded-xl font-black">+</button><span class="text-sm text-slate-400">(${avail(e)} available)</span></div>
+ <h3 class="font-bold mt-5 mb-2">Attendee Information</h3>
+ <div class="space-y-2"><input id="attName" placeholder="Attendee Name" value="${me().name}"><input id="attEmail" placeholder="Attendee Email" value="${me().email}"><input id="attPhone" placeholder="Phone Number"></div>
+ <h3 class="font-bold mt-5 mb-2">Coupon</h3><div class="flex gap-2"><input id="couponInput" placeholder="Try WELCOME10 / SPHERE20"><button onclick="applyCoupon()" class="btn grad px-4 rounded-xl font-bold text-sm">Apply</button></div><p class="text-xs text-slate-400 mt-1">Demo coupons: WELCOME10 (10%), SPHERE20 (20%), FREE50 (50%)</p>
+ </div>
+ <div class="glass rounded-3xl p-6 h-fit">
+ <h3 class="font-black text-xl">Booking Summary</h3>
+ <div class="space-y-2 text-sm mt-4"><div class="flex justify-between"><span>Ticket × ${booking.qty}</span><b>${fmt(sub)}</b></div><div class="flex justify-between"><span>Discount ${booking.coupon?'('+booking.coupon+')':''}</span><b class="text-green-400">− ${fmt(disc)}</b></div><div class="flex justify-between"><span>Platform Fee</span><b>FREE</b></div><hr class="border-white/10"><div class="flex justify-between text-lg"><b>Total</b><b class="grad-text text-2xl">${fmt(total)}</b></div></div>
+ <h3 class="font-bold mt-5 mb-2">Payment Method (Demo Simulation)</h3>
+ <div class="grid grid-cols-3 gap-2">${['UPI','Card','Net Banking'].map(m=>`<button onclick="booking.payMethod='${m}';renderBooking()" class="glass rounded-xl p-3 text-sm font-bold ${booking.payMethod===m?'!bg-purple-600':''}">${m==='UPI'?'📱 UPI':m==='Card'?'💳 Card':'🏦 NetBank'}</button>`).join('')}</div>
+ <div id="payFields" class="mt-3 space-y-2">${booking.payMethod==='UPI'?'<input placeholder="yourname@upi">':booking.payMethod==='Card'?'<input placeholder="Card Number  •••• •••• ••••"><div class="flex gap-2"><input placeholder="MM/YY"><input placeholder="CVV"></div>':'<select><option>Select Bank</option><option>SBI</option><option>HDFC</option><option>ICICI</option></select>'}</div>
+ <p class="text-[11px] text-yellow-400 mt-2">⚠️ Demo only — no real payment is processed.</p>
+ <button onclick="confirmBooking()" class="btn grad w-full py-3.5 rounded-xl font-black mt-4">Pay ${fmt(total)} & Book →</button>
+ </div></div>`;
+}
+function setCat(m){booking.mult=m;renderBooking()}
+function chgQty(d){let e=DB.events.find(x=>x.id===booking.eventId);booking.qty=Math.max(1,Math.min(avail(e),booking.qty+d));renderBooking()}
+function applyCoupon(){let c=document.getElementById('couponInput').value.trim().toUpperCase();if(DB.coupons[c]){booking.coupon=c;booking.discount=DB.coupons[c];toast('Coupon applied: '+c+' ('+DB.coupons[c]+'% off) 🎉')}else{toast('Invalid coupon',false);return}renderBooking()}
+function confirmBooking(){
+ let e=DB.events.find(x=>x.id===booking.eventId);let mult=booking.mult||1;let sub=Math.round(e.price*mult)*booking.qty;let disc=Math.round(sub*booking.discount/100);let total=sub-disc;
+ let bid='ES-'+Math.random().toString(36).slice(2,8).toUpperCase();
+ let b={id:bid,eventId:e.id,userId:me().id,attendee:document.getElementById('attName').value||me().name,email:document.getElementById('attEmail').value||me().email,qty:booking.qty,total,payMethod:booking.payMethod,coupon:booking.coupon,date:new Date().toISOString(),checkedIn:false};
+ DB.bookings.unshift(b);e.booked+=booking.qty;save();
+ notify(me().id,`🎟️ Booking confirmed for "${e.title}"! ID: ${bid}`);notify(me().id,`💳 Payment of ${fmt(total)} via ${booking.payMethod} successful (demo).`);logAct(`Booking ${bid} for ${e.title} — ${fmt(total)}`);
+ showTicket(b);updateBadges();
+}
+function showTicket(b){
+ let e=DB.events.find(x=>x.id===b.eventId);
+ document.getElementById('bookingsList').innerHTML=''; // reset
+ document.getElementById('bookingContent').innerHTML=`
+ <div class="text-center"><div class="text-6xl">🎉</div><h2 class="text-3xl font-black mt-2">Booking Confirmed!</h2><p class="text-slate-400">Your digital ticket is ready. Show this QR at entry.</p></div>
+ <div id="ticketCard" class="ticket rounded-3xl overflow-hidden mt-6 max-w-lg mx-auto shadow-2xl">
+ <div class="grad text-white p-5 flex justify-between"><div><b class="text-xl">EventSphere</b><div class="text-xs">DIGITAL TICKET</div></div><span class="badge bg-white text-purple-700">${b.id}</span></div>
+ <div class="p-5 flex gap-4"><img src="${e.img}" class="w-24 h-24 rounded-2xl object-cover"><div><h3 class="font-black text-lg leading-tight">${e.title}</h3><p class="text-sm text-slate-600">📅 ${fmtDate(e.date)} • ${e.time}<br>📍 ${e.venue}, ${e.city}<br>🎟️ ${b.qty} Ticket(s) • ${b.attendee}</p></div></div>
+ <div class="border-t-2 border-dashed border-slate-300 p-5 flex items-center gap-4"><img src="https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${b.id}" class="w-28 h-28 rounded-xl"><div class="text-sm"><b>Booking ID:</b> ${b.id}<br><b>Amount:</b> ${fmt(b.total)}<br><b>Payment:</b> ${b.payMethod} (Demo)<br><b>Status:</b> <span class="text-green-600 font-bold">Confirmed ✓</span></div></div>
+ </div>
+ <div class="flex flex-wrap justify-center gap-3 mt-6">
+ <button onclick="downloadTicket('${b.id}')" class="btn grad px-5 py-3 rounded-xl font-bold">⬇️ Download Ticket</button>
+ <button onclick="printTicket('${b.id}')" class="btn glass px-5 py-3 rounded-xl font-bold">🖨️ Print Ticket</button>
+ <button onclick="showView('mybookings')" class="btn glass px-5 py-3 rounded-xl font-bold">My Bookings</button>
+ <button onclick="showView('calendar')" class="btn glass px-5 py-3 rounded-xl font-bold">📅 Add to Calendar</button>
+ </div>`;
+ showView('booking');
+}
+function downloadTicket(bid){let b=DB.bookings.find(x=>x.id===bid);let e=DB.events.find(x=>x.id===b.eventId);let html=`<html><body style="font-family:sans-serif;padding:30px"><h1>EventSphere Ticket</h1><h2>${e.title}</h2><p>Date: ${fmtDate(e.date)} ${e.time}<br>Venue: ${e.venue}, ${e.city}<br>Booking ID: ${b.id}<br>Attendee: ${b.attendee}<br>Tickets: ${b.qty} • Amount: ${fmt(b.total)}</p><img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${b.id}"></body></html>`;let blob=new Blob([html],{type:'text/html'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='EventSphere-Ticket-'+bid+'.html';a.click();toast('Ticket downloaded! ⬇️')}
+function printTicket(bid){let b=DB.bookings.find(x=>x.id===bid);let e=DB.events.find(x=>x.id===b.eventId);document.getElementById('printArea').innerHTML=`<div class="ticket p-6 rounded-2xl"><h2>EventSphere — ${e.title}</h2><p>${fmtDate(e.date)} • ${e.venue}, ${e.city}<br>Booking: ${b.id} • ${b.attendee} • ${b.qty} ticket(s) • ${fmt(b.total)}</p><img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${b.id}"></div>`;window.print()}
+function renderBookings(){
+ let u=me();let box=document.getElementById('bookingsList');
+ if(!u){box.innerHTML='<p class="glass rounded-2xl p-6">Please login to view bookings.</p>';return}
+ let list=DB.bookings.filter(b=>b.userId===u.id);
+ box.innerHTML=list.length?list.map(b=>{let e=DB.events.find(x=>x.id===b.eventId)||{};return `<div class="glass rounded-3xl overflow-hidden card"><div class="flex"><img src="${e.img||IMG.tech}" class="w-28 object-cover"><div class="p-4 flex-1"><h3 class="font-black">${e.title||'Event'}</h3><p class="text-xs text-slate-400">${fmtDate(e.date||'')} • ${b.qty} ticket(s) • ${fmt(b.total)}</p><span class="badge ${b.checkedIn?'bg-green-500':'bg-yellow-500'} text-white mt-1 inline-block">${b.checkedIn?'Checked In ✓':'Confirmed'}</span><div class="flex gap-2 mt-3"><button onclick="viewTicket('${b.id}')" class="btn grad px-3 py-1.5 rounded-lg text-xs font-bold">View Ticket</button><button onclick="downloadTicket('${b.id}')" class="btn glass px-3 py-1.5 rounded-lg text-xs">Download</button><button onclick="cancelBooking('${b.id}')" class="btn bg-red-500 px-3 py-1.5 rounded-lg text-xs">Cancel</button></div></div><img src="https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=${b.id}" class="w-20 h-20 m-3 rounded-lg"></div></div>`}).join(''):'<div class="col-span-full glass rounded-3xl p-10 text-center">🎟️ No bookings yet. <button onclick="showView(\'explore\')" class="text-pink-400 font-bold">Explore events →</button></div>';
+}
+function viewTicket(bid){let b=DB.bookings.find(x=>x.id===bid);showTicket(b)}
+function cancelBooking(bid){if(!confirm('Cancel this booking? Refund will be simulated.'))return;let b=DB.bookings.find(x=>x.id===bid);let e=DB.events.find(x=>x.id===b.eventId);if(e)e.booked=Math.max(0,e.booked-b.qty);DB.bookings=DB.bookings.filter(x=>x.id!==bid);notify(me().id,`Booking ${bid} cancelled. Refund of ${fmt(b.total)} initiated (demo).`);save();toast('Booking cancelled & refund simulated');renderBookings();updateBadges()}
+// ================= DASHBOARD =================
+function renderDashboard(){
+ let u=me();let box=document.getElementById('dashboardContent');
+ if(!u){box.innerHTML='<div class="glass rounded-3xl p-10 text-center mt-8">Please <button onclick="showView(\'auth\')" class="text-pink-400 font-bold">login</button> to access your dashboard.</div>';return}
+ let myBookings=DB.bookings.filter(b=>b.userId===u.id);
+ let myEvents=DB.events.filter(e=>e.org===u.name);
+ let revenue=DB.bookings.reduce((a,b)=>a+b.total,0);
+ let stats=`<div class="grid md:grid-cols-4 gap-4">
+ <div class="glass rounded-3xl p-5"><div class="text-3xl">🎟️</div><b class="text-2xl">${myBookings.length}</b><p class="text-xs text-slate-400">My Bookings</p></div>
+ <div class="glass rounded-3xl p-5"><div class="text-3xl">📅</div><b class="text-2xl">${DB.events.filter(e=>e.status==='approved').length}</b><p class="text-xs text-slate-400">Live Events</p></div>
+ <div class="glass rounded-3xl p-5"><div class="text-3xl">💰</div><b class="text-2xl">${fmt(revenue)}</b><p class="text-xs text-slate-400">Total Revenue (Demo)</p></div>
+ <div class="glass rounded-3xl p-5"><div class="text-3xl">👥</div><b class="text-2xl">${DB.users.length}</b><p class="text-xs text-slate-400">Total Users</p></div></div>`;
+ let head=`<div class="flex flex-wrap justify-between items-center gap-3"><div><h2 class="text-3xl font-black">👋 ${u.name}</h2><span class="badge grad text-white">${u.role.toUpperCase()}</span></div><div class="flex gap-2 flex-wrap"><button onclick="showView('profile')" class="btn glass px-4 py-2 rounded-xl text-sm">👤 Profile</button><button onclick="showView('checkin')" class="btn glass px-4 py-2 rounded-xl text-sm">📷 Check-In</button><button onclick="showView('analytics')" class="btn glass px-4 py-2 rounded-xl text-sm">📊 Analytics</button><button onclick="goCreate()" class="btn grad px-4 py-2 rounded-xl text-sm font-bold">+ Create Event</button></div></div>`;
+ let tabs=`<div class="flex gap-2 mt-5 flex-wrap">${['overview','myevents','bookings','users','approvals','feedback','reports'].map(t=>`<button onclick="dashTab('${t}')" class="glass px-4 py-2 rounded-full text-sm font-bold hover:bg-purple-600">${t}</button>`).join('')}</div><div id="dashBody" class="mt-5"></div>`;
+ box.innerHTML=head+stats+tabs;
+ dashTab('overview');
+}
+function dashTab(t){
+ let u=me();let body=document.getElementById('dashBody');if(!body)return;
+ let myBookings=DB.bookings.filter(b=>b.userId===u.id);
+ let myEvents=DB.events.filter(e=>e.org===u.name);
+ if(t==='overview'){
+  body.innerHTML=`<div class="grid lg:grid-cols-2 gap-5"><div class="glass rounded-3xl p-5"><h3 class="font-bold mb-3">Recent Activity</h3>${DB.activities.slice(0,6).map(a=>`<p class="text-sm py-1.5 border-b border-white/10">• ${a}</p>`).join('')}</div>
+  <div class="glass rounded-3xl p-5"><h3 class="font-bold mb-3">Quick Actions</h3><div class="grid grid-cols-2 gap-2"><button onclick="showView('explore')" class="btn grad py-3 rounded-xl font-bold text-sm">Explore Events</button><button onclick="showView('calendar')" class="btn glass py-3 rounded-xl text-sm">My Calendar</button><button onclick="showView('wishlist')" class="btn glass py-3 rounded-xl text-sm">Wishlist</button><button onclick="showView('notifications')" class="btn glass py-3 rounded-xl text-sm">Notifications</button></div></div></div>`;
+ } else if(t==='myevents'){
+  let list=(u.role==='admin')?DB.events:myEvents;
+  body.innerHTML=`<div class="glass rounded-3xl p-5"><h3 class="font-bold mb-3">Manage Events (${list.length})</h3>${list.length?list.map(e=>`<div class="flex flex-wrap items-center gap-3 py-3 border-b border-white/10"><img src="${e.img}" class="w-14 h-14 rounded-xl object-cover"><div class="flex-1 min-w-[180px]"><b>${e.title}</b><div class="text-xs text-slate-400">${fmtDate(e.date)} • ${e.city} • ${e.booked}/${e.total} booked • <span class="badge ${e.status==='approved'?'bg-green-500':e.status==='pending'?'bg-yellow-500':'bg-slate-500'} text-white">${e.status}</span></div></div><button onclick="openEvent(${e.id})" class="btn glass px-3 py-1.5 rounded-lg text-xs">View</button><button onclick="editEvent(${e.id})" class="btn grad px-3 py-1.5 rounded-lg text-xs">Edit</button><button onclick="deleteEvent(${e.id})" class="btn bg-red-500 px-3 py-1.5 rounded-lg text-xs">Delete</button></div>`).join(''):'<p class="text-slate-400">No events yet. Create your first event!</p>'}</div>`;
+ } else if(t==='bookings'){
+  let list=(u.role==='admin'||u.role==='organizer')?DB.bookings:myBookings;
+  body.innerHTML=`<div class="glass rounded-3xl p-5"><h3 class="font-bold mb-3">All Bookings (${list.length})</h3>${list.length?list.map(b=>{let e=DB.events.find(x=>x.id===b.eventId)||{};return `<div class="flex justify-between py-2 border-b border-white/10 text-sm"><span><b>${b.id}</b> — ${e.title||''} • ${b.attendee} • ${b.qty} ticket(s)</span><b>${fmt(b.total)}</b></div>`}).join(''):'<p class="text-slate-400">No bookings yet.</p>'}</div>`;
+ } else if(t==='users'){
+  if(u.role!=='admin'){body.innerHTML='<p class="glass rounded-2xl p-5">Admin only. Login as admin@eventsphere.com</p>';return}
+  body.innerHTML=`<div class="glass rounded-3xl p-5"><h3 class="font-bold mb-3">All Users (${DB.users.length})</h3>${DB.users.map(x=>`<div class="flex justify-between py-2 border-b border-white/10 text-sm"><span><b>${x.name}</b> (${x.email})</span><span class="badge grad text-white">${x.role}</span></div>`).join('')}</div>`;
+ } else if(t==='approvals'){
+  if(u.role!=='admin'){body.innerHTML='<p class="glass rounded-2xl p-5">Admin only.</p>';return}
+  let pend=DB.events.filter(e=>e.status==='pending');
+  body.innerHTML=`<div class="glass rounded-3xl p-5"><h3 class="font-bold mb-3">Pending Approvals (${pend.length})</h3>${pend.length?pend.map(e=>`<div class="flex justify-between items-center py-3 border-b border-white/10"><span><b>${e.title}</b><div class="text-xs text-slate-400">${e.org} • ${e.cat}</div></span><span class="flex gap-2"><button onclick="approveEvent(${e.id},true)" class="btn bg-green-600 px-3 py-1.5 rounded-lg text-xs font-bold">Approve</button><button onclick="approveEvent(${e.id},false)" class="btn bg-red-500 px-3 py-1.5 rounded-lg text-xs font-bold">Reject</button></span></div>`).join(''):'<p class="text-slate-400">No pending events 🎉</p>'}</div>`;
+ } else if(t==='feedback'){
+  body.innerHTML=`<div class="glass rounded-3xl p-5"><h3 class="font-bold mb-3">User Feedback & Reviews</h3>${DB.reviews.map(r=>`<div class="py-2 border-b border-white/10 text-sm"><b>${r.user}</b> <span class="text-yellow-400">${'★'.repeat(r.rating)}</span><p class="text-slate-300">${r.text}</p></div>`).join('')||'<p class="text-slate-400">No feedback yet.</p>'}</div>`;
+ } else if(t==='reports'){
+  body.innerHTML=`<div class="glass rounded-3xl p-5"><h3 class="font-bold mb-3">Generate Reports</h3><div class="flex flex-wrap gap-3"><button onclick="downloadReport()" class="btn grad px-5 py-3 rounded-xl font-bold">⬇️ Download CSV Report</button><button onclick="showView('analytics')" class="btn glass px-5 py-3 rounded-xl">View Charts</button></div><p class="text-sm text-slate-400 mt-3">Report includes events, bookings and revenue (demo data).</p></div>`;
+ }
+}
+function approveEvent(id,ok){let e=DB.events.find(x=>x.id===id);e.status=ok?'approved':'rejected';save();toast(ok?'Event approved ✅':'Event rejected');logAct(`Admin ${ok?'approved':'rejected'}: ${e.title}`);renderDashboard();updateBadges()}
+function downloadReport(){let csv='Event,City,Date,Booked,Total,Price\n'+DB.events.map(e=>`"${e.title}",${e.city},${e.date},${e.booked},${e.total},${e.price}`).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='EventSphere-Report.csv';a.click();toast('Report downloaded! 📄')}
+// ================= ANALYTICS =================
+function renderAnalytics(){
+ let revenue=DB.bookings.reduce((a,b)=>a+b.total,0);
+ document.getElementById('analyticsStats').innerHTML=[['Total Revenue',fmt(revenue),'💰'],['Total Bookings',DB.bookings.length,'🎟️'],['Avg Attendance','91%','✅'],['Live Events',DB.events.filter(e=>e.status==='approved').length,'📅']].map(s=>`<div class="glass rounded-3xl p-5"><div class="text-2xl">${s[2]}</div><b class="text-2xl">${s[1]}</b><p class="text-xs text-slate-400">${s[0]}</p></div>`).join('');
+ let catCount={};DB.events.forEach(e=>catCount[e.cat]=(catCount[e.cat]||0)+e.booked);
+ document.getElementById('popularTable').innerHTML=[...DB.events].sort((a,b)=>b.booked-a.booked).slice(0,5).map((e,i)=>`<div class="flex justify-between py-2 border-b border-white/10 text-sm"><span>#${i+1} <b>${e.title}</b></span><span>${e.booked} booked • ${Math.round(e.booked/e.total*100)}% full</span></div>`).join('');
+ Object.values(charts).forEach(c=>c.destroy&&c.destroy());charts={};
+ let ctx=(id)=>document.getElementById(id).getContext('2d');
+ charts.m=new Chart(ctx('chartMonthly'),{type:'bar',data:{labels:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug'],datasets:[{label:'Registrations',data:[120,190,150,240,210,300,280,340],backgroundColor:'#a855f7',borderRadius:8}]},options:{plugins:{legend:{display:false}}}});
+ charts.c=new Chart(ctx('chartCategory'),{type:'pie',data:{labels:Object.keys(catCount),datasets:[{data:Object.values(catCount),backgroundColor:['#6366f1','#a855f7','#ec4899','#06b6d4','#f59e0b','#10b981','#8b5cf6','#ef4444']}]}});
+ charts.r=new Chart(ctx('chartRevenue'),{type:'line',data:{labels:['Week 1','Week 2','Week 3','Week 4','Week 5','Week 6'],datasets:[{label:'Revenue ₹',data:[4500,7200,6100,9800,8400,12400],borderColor:'#ec4899',backgroundColor:'rgba(236,72,153,.15)',fill:true,tension:.4}]}});
+ charts.d=new Chart(ctx('chartDoughnut'),{type:'doughnut',data:{labels:['Paid','Free','VIP','Student'],datasets:[{data:[55,20,15,10],backgroundColor:['#6366f1','#10b981','#f59e0b','#ec4899']}]}});
+}
+// ================= CALENDAR =================
+let calDate=new Date();
+function changeMonth(d){calDate.setMonth(calDate.getMonth()+d);renderCalendar()}
+function renderCalendar(){
+ let y=calDate.getFullYear(),m=calDate.getMonth();
+ document.getElementById('calTitle').textContent=calDate.toLocaleDateString('en-IN',{month:'long',year:'numeric'});
+ let first=new Date(y,m,1);let start=(first.getDay()+6)%7;let days=new Date(y,m+1,0).getDate();
+ let html='';for(let i=0;i<start;i++)html+='<div class="cal-day"></div>';
+ for(let d=1;d<=days;d++){let ds=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;let evs=DB.events.filter(e=>e.date===ds);html+=`<div class="cal-day rounded-xl ${evs.length?'bg-purple-600/30 border-purple-400':''}"><b>${d}</b>${evs.map(e=>`<div class="bg-pink-500 text-white rounded px-1 mt-1 truncate cursor-pointer" onclick="openEvent(${e.id})">${e.title}</div>`).join('')}</div>`}
+ document.getElementById('calGrid').innerHTML=html;
+ let u=me();let myEv=u?DB.bookings.filter(b=>b.userId===u.id).map(b=>DB.events.find(e=>e.id===b.eventId)).filter(Boolean):[];
+ document.getElementById('myCalEvents').innerHTML=myEv.length?myEv.map(e=>`<div class="glass rounded-2xl p-4"><b>${e.title}</b><p class="text-xs text-slate-400">${fmtDate(e.date)} • ${e.time}</p><button onclick="openEvent(${e.id})" class="btn grad px-3 py-1.5 rounded-lg text-xs mt-2">Details</button></div>`).join(''):'<p class="text-slate-400 text-sm">No registered events yet. Book an event to see it here + get reminders 🔔</p>';
+}
+// ================= NOTIFICATIONS =================
+function renderNotifs(){
+ let u=me();if(!u){document.getElementById('notifList').innerHTML='<p class="glass rounded-2xl p-5">Login to view notifications.</p>';return}
+ let list=DB.notifications.filter(n=>n.userId===u.id);
+ document.getElementById('notifList').innerHTML=list.length?list.map(n=>`<div class="glass rounded-2xl p-4 flex justify-between ${n.read?'opacity-60':''}"><div><p class="text-sm">${n.text}</p><span class="text-xs text-slate-400">${new Date(n.date).toLocaleString('en-IN')}</span></div>${!n.read?`<button onclick="markRead(${n.id})" class="btn grad px-3 py-1.5 rounded-lg text-xs h-fit">Mark read</button>`:'<span class="badge bg-slate-600 text-white h-fit">Read</span>'}</div>`).join(''):'<p class="glass rounded-2xl p-5 text-slate-400">No notifications yet.</p>';
+}
+function markRead(id){let n=DB.notifications.find(x=>x.id===id);n.read=true;save();renderNotifs();updateBadges()}
+function markAllRead(){let u=me();DB.notifications.forEach(n=>{if(n.userId===u.id)n.read=true});save();renderNotifs();updateBadges();toast('All marked as read ✓')}
+// ================= CHECKIN =================
+let scanStream=null;
+function renderCheckin(){
+ let u=me();let list=u?DB.bookings.filter(b=>{let e=DB.events.find(x=>x.id===b.eventId);return e&&(u.role==='admin'||e.org===u.name||b.userId===u.id)}):DB.bookings;
+ let checked=list.filter(b=>b.checkedIn).length;
+ document.getElementById('attendanceStats').innerHTML=`<div class="grid grid-cols-3 gap-3 text-center"><div class="glass rounded-2xl p-4"><b class="text-2xl">${list.length}</b><p class="text-xs text-slate-400">Total</p></div><div class="glass rounded-2xl p-4"><b class="text-2xl text-green-400">${checked}</b><p class="text-xs text-slate-400">Checked In</p></div><div class="glass rounded-2xl p-4"><b class="text-2xl text-yellow-400">${list.length-checked}</b><p class="text-xs text-slate-400">Pending</p></div></div><div class="h-2 bg-white/10 rounded-full mt-3"><div class="h-full bg-green-500 rounded-full" style="width:${list.length?checked/list.length*100:0}%"></div></div>`;
+ document.getElementById('attendeeList').innerHTML=list.length?list.map(b=>{let e=DB.events.find(x=>x.id===b.eventId)||{};return `<div class="flex justify-between items-center glass rounded-xl p-3 text-sm"><span><b>${b.id}</b> — ${b.attendee}<div class="text-xs text-slate-400">${e.title||''}</div></span>${b.checkedIn?'<span class="badge bg-green-500 text-white">Checked In ✓</span>':`<button onclick="doCheckin('${b.id}')" class="btn grad px-3 py-1.5 rounded-lg text-xs">Check In</button>`}</div>`}).join(''):'<p class="text-slate-400 text-sm">No bookings to check in yet. Book an event first!</p>';
+}
+function doCheckin(bid){let b=DB.bookings.find(x=>x.id===bid);if(!b)return;if(b.checkedIn){document.getElementById('checkinMsg').innerHTML='<span class="text-red-400">⚠️ Already checked in — duplicate prevented!</span>';return}b.checkedIn=true;save();document.getElementById('checkinMsg').innerHTML=`<span class="text-green-400">✅ ${b.attendee} checked in successfully!</span>`;toast('Checked in: '+b.attendee);renderCheckin()}
+function manualCheckin(){let id=document.getElementById('manualId').value.trim().toUpperCase();if(!id)return;let b=DB.bookings.find(x=>x.id===id);if(!b){document.getElementById('checkinMsg').innerHTML='<span class="text-red-400">❌ Booking ID not found.</span>';return}doCheckin(id)}
+async function startScan(){try{let stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});let v=document.getElementById('qrVideo');v.classList.remove('hidden');v.srcObject=stream;scanStream=stream;document.getElementById('checkinMsg').innerHTML='<span class="text-cyan-400">📷 Camera active. Point at a QR code, then enter its Booking ID manually if needed (demo scanner).</span>';toast('Camera started 📷')}catch(e){document.getElementById('checkinMsg').innerHTML='<span class="text-yellow-400">Camera not available — use manual Booking ID verification below.</span>'}}
+function stopScan(){if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}document.getElementById('qrVideo').classList.add('hidden')}
+// ================= PROFILE =================
+function renderProfile(){
+ let u=me();if(!u){document.getElementById('profileContent').innerHTML='<p class="glass rounded-2xl p-6">Login required.</p>';return}
+ document.getElementById('profileContent').innerHTML=`
+ <div class="glass rounded-3xl p-6 text-center">
+ ${u.avatar?`<img src="${u.avatar}" class="w-24 h-24 rounded-full object-cover mx-auto border-4 border-purple-500">`:`<div class="w-24 h-24 grad rounded-full mx-auto flex items-center justify-center text-4xl font-black">${u.name[0]}</div>`}
+ <h2 class="text-2xl font-black mt-3">${u.name}</h2><span class="badge grad text-white">${u.role.toUpperCase()}</span>
+ <p class="text-slate-400 text-sm mt-1">${u.email} • Joined ${u.joined}</p>
+ <label class="btn glass px-4 py-2 rounded-xl text-sm inline-block mt-3 cursor-pointer">📷 Upload Photo <input type="file" accept="image/*" class="hidden" onchange="uploadAvatar(this)"></label>
+ </div>
+ <form onsubmit="saveProfile(event)" class="glass rounded-3xl p-6 mt-4 space-y-3">
+ <input id="pfName" value="${u.name}" placeholder="Full Name"><input id="pfPhone" value="${u.phone||''}" placeholder="Phone"><input id="pfCity" value="${u.city||''}" placeholder="City">
+ <button class="btn grad w-full py-3 rounded-xl font-bold">Save Profile</button>
+ <button type="button" onclick="logout()" class="btn bg-red-500 w-full py-3 rounded-xl font-bold">Logout</button></form>
+ <div class="glass rounded-3xl p-6 mt-4"><h3 class="font-bold mb-2">My Stats</h3><p class="text-sm text-slate-300">Bookings: ${DB.bookings.filter(b=>b.userId===u.id).length} • Wishlist: ${DB.wishlist.filter(w=>w.userId===u.id).length} • Notifications: ${DB.notifications.filter(n=>n.userId===u.id).length}</p></div>`;
+}
+function uploadAvatar(inp){let f=inp.files[0];if(!f)return;let r=new FileReader();r.onload=e=>{me().avatar=e.target.result;save();renderProfile();updateBadges();toast('Photo updated! 📷')};r.readAsDataURL(f)}
+function saveProfile(ev){ev.preventDefault();let u=me();u.name=document.getElementById('pfName').value;u.phone=document.getElementById('pfPhone').value;u.city=document.getElementById('pfCity').value;save();toast('Profile saved! ✅');updateBadges();renderProfile()}
+// ================= MISC =================
+function openModal(html){document.getElementById('modalContent').innerHTML=html+'<button onclick="closeModal()" class="btn glass px-4 py-2 rounded-xl mt-4 text-sm">Close</button>';let m=document.getElementById('modal');m.classList.remove('hidden');m.classList.add('flex')}
+function closeModal(){let m=document.getElementById('modal');m.classList.add('hidden');m.classList.remove('flex')}
+function sendSupport(e){e.preventDefault();document.getElementById('supDone').textContent='✅ Message sent! Our team will reply within 24 hours.';toast('Support message sent! ✉️');e.target.reset()}
+document.getElementById('faqList').innerHTML=[['How do I book an event?','Search events, open details, click Register Now, pay (demo) and get your QR ticket instantly.'],['Is payment real?','No — this is a demo. All payments are simulated and no real money is charged.'],['Can I cancel a booking?','Yes, from My Bookings. Refund is simulated in this demo.'],['How does QR check-in work?','Organizers scan the attendee QR or verify the Booking ID at the check-in page.']].map(f=>`<details class="glass rounded-xl p-3"><summary class="font-bold text-sm cursor-pointer">${f[0]}</summary><p class="text-sm text-slate-300 mt-2">${f[1]}</p></details>`).join('');
+// init
+initFilters();renderHome();updateBadges();
+</script>
+</body>
+</html>
